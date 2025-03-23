@@ -8,7 +8,8 @@
     convertWarningsToExceptions="true" 
     processIsolation="false" 
     stopOnFailure="false" 
-    bootstrap="vendor/autoload.php" 
+    bootstrap="vendor/autoload.php"
+         cacheDirectory="tests/build/cache"
     xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
     >
   <coverage>
