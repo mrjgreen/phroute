@@ -171,6 +171,10 @@ $router->get('/user/{name}', function($name){
 }, ['before' => 'statsStart', 'after' => 'statsComplete']);
 ```
 
+Each named `before` or `after` filter must be registered with `filter()`.
+Dispatching a route with an unregistered filter throws `BadRouteException`
+before any filters or the route handler run.
+
 ###Filter Groups
 
 Wrap multiple routes in a route group to apply that filter to every route defined within. You can nest route groups if required.

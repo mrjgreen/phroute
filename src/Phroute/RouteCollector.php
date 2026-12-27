@@ -1,4 +1,6 @@
-<?php namespace Phroute\Phroute;
+<?php
+
+namespace Phroute\Phroute;
 
 use ReflectionClass;
 use ReflectionMethod;
@@ -9,7 +11,8 @@ use Phroute\Phroute\Exception\BadRouteException;
  * Class RouteCollector
  * @package Phroute\Phroute
  */
-class RouteCollector implements RouteDataProviderInterface {
+class RouteCollector implements RouteDataProviderInterface
+{
 
     /**
      *
@@ -54,7 +57,8 @@ class RouteCollector implements RouteDataProviderInterface {
     /**
      * @param RouteParser $routeParser
      */
-    public function __construct(RouteParser $routeParser = null) {
+    public function __construct(?RouteParser $routeParser = null)
+    {
         $this->routeParser = $routeParser ?: new RouteParser();
     }
 
@@ -62,16 +66,17 @@ class RouteCollector implements RouteDataProviderInterface {
      * @param $name
      * @return bool
      */
-    public function hasRoute($name) {
+    public function hasRoute($name)
+    {
         return isset($this->reverse[$name]);
     }
 
     /**
      * @param $name
-     * @param array $args
+     * @param array|null $args
      * @return string
      */
-    public function route($name, array $args = null)
+    public function route($name, ?array $args = null)
     {
         $url = [];
 
@@ -79,23 +84,16 @@ class RouteCollector implements RouteDataProviderInterface {
 
         $variable = 0;
 
-        foreach($this->reverse[$name] as $part)
-        {
-            if(!$part['variable'])
-            {
+        foreach ($this->reverse[$name] as $part) {
+            if (!$part['variable']) {
                 $url[] = $part['value'];
-            }
-            elseif(isset($replacements[$variable]))
-            {
-                if($part['optional'])
-                {
+            } elseif (isset($replacements[$variable])) {
+                if ($part['optional']) {
                     $url[] = '/';
                 }
 
                 $url[] = $replacements[$variable++];
-            }
-            elseif(!$part['optional'])
-            {
+            } elseif (!$part['optional']) {
                 throw new BadRouteException("Expecting route variable '{$part['name']}'");
             }
         }
@@ -110,28 +108,27 @@ class RouteCollector implements RouteDataProviderInterface {
      * @param array $filters
      * @return $this
      */
-    public function addRoute($httpMethod, $route, $handler, array $filters = []) {
-        
-        if(is_array($route))
-        {
+    public function addRoute($httpMethod, $route, $handler, array $filters = [])
+    {
+
+        if (is_array($route)) {
             list($route, $name) = $route;
         }
 
         $route = $this->addPrefix($this->trim($route));
 
         list($routeData, $reverseData) = $this->routeParser->parse($route);
-        
-        if(isset($name))
-        {
+
+        if (isset($name)) {
             $this->reverse[$name] = $reverseData;
         }
-        
+
         $filters = array_merge_recursive($this->globalFilters, $filters);
 
-        isset($routeData[1]) ? 
+        isset($routeData[1]) ?
             $this->addVariableRoute($httpMethod, $routeData, $handler, $filters) :
             $this->addStaticRoute($httpMethod, $routeData, $handler, $filters);
-        
+
         return $this;
     }
 
@@ -145,14 +142,12 @@ class RouteCollector implements RouteDataProviderInterface {
     {
         $routeStr = $routeData[0];
 
-        if (isset($this->staticRoutes[$routeStr][$httpMethod]))
-        {
+        if (isset($this->staticRoutes[$routeStr][$httpMethod])) {
             throw new BadRouteException("Cannot register two routes matching '$routeStr' for method '$httpMethod'");
         }
 
         foreach ($this->regexToRoutesMap as $regex => $routes) {
-            if (isset($routes[$httpMethod]) && preg_match('~^' . $regex . '$~', $routeStr))
-            {
+            if (isset($routes[$httpMethod]) && preg_match('~^' . $regex . '$~', $routeStr)) {
                 throw new BadRouteException("Static route '$routeStr' is shadowed by previously defined variable route '$regex' for method '$httpMethod'");
             }
         }
@@ -170,8 +165,7 @@ class RouteCollector implements RouteDataProviderInterface {
     {
         list($regex, $variables) = $routeData;
 
-        if (isset($this->regexToRoutesMap[$regex][$httpMethod]))
-        {
+        if (isset($this->regexToRoutesMap[$regex][$httpMethod])) {
             throw new BadRouteException("Cannot register two routes matching '$regex' for method '$httpMethod'");
         }
 
@@ -317,28 +311,24 @@ class RouteCollector implements RouteDataProviderInterface {
 
         $sep = $route === '/' ? '' : '/';
 
-        foreach($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method)
-        {
-            foreach($validMethods as $valid)
-            {
-                if(stripos($method->name, $valid) === 0)
-                {
+        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            foreach ($validMethods as $valid) {
+                if (stripos($method->name, $valid) === 0) {
                     $methodName = $this->camelCaseToDashed(substr($method->name, strlen($valid)));
 
                     $params = $this->buildControllerParameters($method);
 
-                    if($methodName === self::DEFAULT_CONTROLLER_ROUTE)
-                    {
+                    if ($methodName === self::DEFAULT_CONTROLLER_ROUTE) {
                         $this->addRoute($valid, $route . $params, [$classname, $method->name], $filters);
                     }
 
                     $this->addRoute($valid, $route . $sep . $methodName . $params, [$classname, $method->name], $filters);
-                    
+
                     break;
                 }
             }
         }
-        
+
         return $this;
     }
 
@@ -350,8 +340,7 @@ class RouteCollector implements RouteDataProviderInterface {
     {
         $params = '';
 
-        foreach($method->getParameters() as $param)
-        {
+        foreach ($method->getParameters() as $param) {
             $params .= "/{" . $param->getName() . "}" . ($param->isOptional() ? '?' : '');
         }
 
@@ -389,8 +378,7 @@ class RouteCollector implements RouteDataProviderInterface {
      */
     public function getData()
     {
-        if (empty($this->regexToRoutesMap))
-        {
+        if (empty($this->regexToRoutesMap)) {
             return new RouteDataArray($this->staticRoutes, [], $this->filters);
         }
 
